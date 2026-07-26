@@ -1,0 +1,66 @@
+# 构建并发布到 GitHub Pages。
+#
+# 站点是纯静态的，所以这里只做三件事：装依赖、跑构建、把 dist 传上去。
+#
+# 注意 dist 里不含仓库中那 837MB 的原始 GLB —— vite.config.ts 的
+# pruneRawModels 插件会在打包结束时把它们清掉，只留压缩版。
+# 没有这一步，产物会超过 GitHub Pages 单站 1GB 的上限。
+
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches:
+      - claude/remains-immersive-gesture-site-glmx4c
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同一时间只允许一个发布在跑，但不取消进行中的那个——
+# 半途取消一次 Pages 部署会把站点留在中间状态。
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出
+        uses: actions/checkout@v4
+
+      - name: 装 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: 装依赖
+        run: npm ci
+
+      - name: 构建
+        run: npm run build
+
+      - name: 启用并配置 Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: 上传产物
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 发布
+        id: deployment
+        uses: actions/deploy-pages@v4

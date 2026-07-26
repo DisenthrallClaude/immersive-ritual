@@ -11,6 +11,16 @@
     <title>重叙日 · REMAINS</title>
 
     <!--
+      站点图标也是画出来的，不引外部文件：一枚腐蚀金的符印刻在纯黑上。
+      内联成 data URI 而不是放一个 favicon.ico，是为了守住"工程里没有
+      一张图片资源"这条线，顺便省掉浏览器那次必然 404 的根路径请求。
+    -->
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Cg stroke='%23C9A961' stroke-width='2.1' fill='none' stroke-linecap='round'%3E%3Cpath d='M16 5.5v21M9.5 10.5h13M11.5 16h9M10.5 21.5h11'/%3E%3C/g%3E%3C/svg%3E"
+    />
+
+    <!--
       首屏关键样式内联：字体子集和主包都还在路上时，页面必须已经是
       那块纯黑。哪怕只有一帧的白底闪过，整个开场的气氛就没了。
     -->
