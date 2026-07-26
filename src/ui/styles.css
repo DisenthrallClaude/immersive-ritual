@@ -502,10 +502,24 @@ body {
   opacity: 0.95;
 }
 
+/*
+ * 帧率与置信度的两条细线是全页最后两条"完美直线"。
+ * 套上裂纹遮罩之后它们变成断续的刻痕——遮罩加在 .bar 上，
+ * 里面的填充条作为子元素一并被遮住。
+ */
 .bar {
   height: 1px;
   background: rgba(232, 232, 232, 0.12);
   position: relative;
+  -webkit-mask-image: var(--crack);
+  mask-image: var(--crack);
+  -webkit-mask-size: 210px 26px;
+  mask-size: 210px 26px;
+}
+
+.bar.conf {
+  -webkit-mask-position: 40px 9px;
+  mask-position: 40px 9px;
 }
 
 .bar i {
