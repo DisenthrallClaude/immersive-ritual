@@ -8,9 +8,12 @@
 
 name: Deploy to GitHub Pages
 
+# 两个分支都触发：功能分支便于先看效果，合并回 main 之后
+# 不必再改这个文件就能继续发布。
 on:
   push:
     branches:
+      - main
       - claude/remains-immersive-gesture-site-glmx4c
   workflow_dispatch:
 
@@ -44,11 +47,15 @@ jobs:
       - name: 构建
         run: npm run build
 
-      - name: 启用并配置 Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
-
+      # 这里刻意不放 actions/configure-pages。
+      #
+      # 它唯一的作用是替框架算出子路径 base，而本项目的 vite base 取的是
+      # './'（相对路径），本来就不需要。而它的 enablement:true 又需要一个
+      # 具备仓库管理权限的令牌才能创建 Pages 站点——工作流自带的
+      # GITHUB_TOKEN 只能"部署到已存在的站点"，创建会直接报
+      # "Resource not accessible by integration" 并让整个 job 失败。
+      # 站点必须先在仓库设置里手动开一次（Settings → Pages →
+      # Source 选 GitHub Actions），之后这条流水线就能一直自动发布。
       - name: 上传产物
         uses: actions/upload-pages-artifact@v3
         with:
