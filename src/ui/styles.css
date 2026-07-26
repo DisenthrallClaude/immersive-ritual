@@ -1,0 +1,878 @@
+/*
+ * 全站样式。
+ *
+ * 三条不可让步的规则：
+ * 1. 任何地方都不会落到默认无衬线体上。栈里最后的兜底是 serif，
+ *    宁可退到系统衬线也绝不退到 Arial/苹方——那一瞬间整个作品就变成网页了。
+ * 2. 没有一条数学上完美的直线，也没有一个标准圆角矩形。所有面板的
+ *    轮廓都由 JS 生成不规则 clip-path（utils/torn.ts）注入。
+ * 3. 所有纹理都是运行时用 Canvas 画出来再转成 data URL 的，
+ *    工程里没有一个图片文件。
+ */
+
+@font-face {
+  font-family: 'RitualKai';
+  src: url('/fonts/kai-sub.woff2') format('woff2');
+  font-weight: 400;
+  font-display: block; /* 标题必须等字体，退化成别的字形比空一会儿更糟 */
+}
+
+@font-face {
+  font-family: 'RitualSong';
+  src: url('/fonts/song-sub.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'RitualCinzel';
+  src: url('/fonts/cinzel-sub.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'RitualGaramond';
+  src: url('/fonts/cormorant-sub.woff2') format('woff2');
+  font-weight: 300 600;
+  font-display: swap;
+}
+
+:root {
+  --black: #000000;
+  --blood: #8b0000;
+  --gold: #c9a961;
+  --bone: #e8e8e8;
+
+  --kai: 'RitualKai', 'Songti SC', 'STKaiti', serif;
+  --song: 'RitualSong', 'Songti SC', 'STSong', serif;
+  --cinzel: 'RitualCinzel', 'RitualGaramond', serif;
+  --garamond: 'RitualGaramond', 'RitualCinzel', serif;
+
+  /* 运行时注入：程序化生成的裂纹遮罩 / 水墨 / 颗粒 */
+  --crack: none;
+  --ink: none;
+  --grain: none;
+  --palm: none;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--black);
+  color: var(--bone);
+  /* 兜底也是衬线，永远不会落到无衬线 */
+  font-family: var(--song);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  cursor: default;
+}
+
+#scene,
+.layer-skeleton {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#scene {
+  z-index: 1;
+}
+
+.layer-skeleton {
+  z-index: 2;
+  pointer-events: none;
+}
+
+#ui {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+#ui > * {
+  pointer-events: auto;
+}
+
+/* 全局颗粒与水墨呼吸层 ------------------------------------------------ */
+
+.film {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background-image: var(--grain);
+  background-repeat: repeat;
+  background-size: 128px 128px;
+  opacity: 0.22;
+  mix-blend-mode: overlay;
+}
+
+.breath {
+  position: fixed;
+  inset: -20%;
+  z-index: 0;
+  pointer-events: none;
+  background-image: var(--ink);
+  background-size: 140% 140%;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0.05;
+  animation: breathe 17s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  0%, 100% { opacity: 0.035; transform: scale(1) rotate(0deg); }
+  50% { opacity: 0.075; transform: scale(1.08) rotate(1.4deg); }
+}
+
+/* 文字做旧 ------------------------------------------------------------ */
+
+.worn {
+  -webkit-mask-image: var(--crack);
+  mask-image: var(--crack);
+  -webkit-mask-size: 420px 420px;
+  mask-size: 420px 420px;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+}
+
+/*
+ * 印刷错位：把同一段文字用伪元素再画一遍，往左上偏 1px 并染成暗红。
+ * 这是让标题脱离"网页文字"最省力也最有效的一招。
+ */
+.misprint {
+  position: relative;
+}
+
+.misprint::before {
+  content: attr(data-text);
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  color: var(--blood);
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* 开场 ---------------------------------------------------------------- */
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6vh;
+  background: var(--black);
+  transition: opacity 900ms cubic-bezier(0.16, 0.84, 0.44, 1);
+}
+
+.intro.gone {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.intro-line {
+  font-family: var(--kai);
+  font-size: clamp(26px, 4.1vw, 62px);
+  letter-spacing: 0.22em;
+  text-indent: 0.22em;
+  color: var(--bone);
+  white-space: nowrap;
+  display: flex;
+}
+
+/*
+ * 每个字是一个独立元素，从上方"渗"下来：
+ * 位移 + 模糊 + 一层暗红拖尾，像血滴渗过纸背。
+ */
+.intro-char {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(-0.36em);
+  filter: blur(6px);
+  text-shadow: 0 -0.16em 0.5em rgba(139, 0, 0, 0.9);
+}
+
+.intro-char.seep {
+  animation: seep 1150ms cubic-bezier(0.22, 0.68, 0.24, 1) forwards;
+}
+
+@keyframes seep {
+  0% { opacity: 0; transform: translateY(-0.36em); filter: blur(7px); }
+  38% { opacity: 0.85; filter: blur(2.4px); text-shadow: 0 -0.1em 0.42em rgba(139, 0, 0, 0.95); }
+  100% { opacity: 1; transform: translateY(0); filter: blur(0); text-shadow: 0 0 0.5em rgba(139, 0, 0, 0.25); }
+}
+
+.intro-sub {
+  font-family: var(--cinzel);
+  font-size: clamp(9px, 1.05vw, 15px);
+  letter-spacing: 0.1em;
+  color: var(--gold);
+  opacity: 0;
+  margin-top: 2.2vh;
+  transition: opacity 2200ms ease, letter-spacing 2600ms cubic-bezier(0.16, 0.84, 0.44, 1);
+}
+
+.intro-sub.on {
+  opacity: 0.78;
+  letter-spacing: 0.28em;
+}
+
+.intro-palm {
+  width: min(30vh, 210px);
+  height: min(30vh, 210px);
+  margin-top: 3.2vh;
+  background-image: var(--palm);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  opacity: 0;
+  transform: scale(0.86);
+  transition: opacity 1400ms ease, transform 1400ms cubic-bezier(0.16, 0.84, 0.44, 1);
+}
+
+.intro-palm.on {
+  opacity: 0.9;
+  transform: scale(1);
+  animation: palmPulse 3.4s ease-in-out infinite 1.4s;
+}
+
+@keyframes palmPulse {
+  0%, 100% { filter: drop-shadow(0 0 0.4em rgba(201, 169, 97, 0.18)); }
+  50% { filter: drop-shadow(0 0 1.4em rgba(201, 169, 97, 0.55)); }
+}
+
+.intro-privacy {
+  position: absolute;
+  bottom: 5vh;
+  font-family: var(--song);
+  font-size: clamp(10px, 0.85vw, 13px);
+  letter-spacing: 0.16em;
+  color: rgba(232, 232, 232, 0.34);
+  opacity: 0;
+  transition: opacity 1600ms ease;
+}
+
+.intro-privacy.on {
+  opacity: 1;
+}
+
+/* HUD ----------------------------------------------------------------- */
+
+.hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hud > * {
+  pointer-events: auto;
+}
+
+.title {
+  position: absolute;
+  top: 3.4vh;
+  left: 3.2vw;
+  font-family: var(--kai);
+  font-size: clamp(17px, 1.5vw, 25px);
+  letter-spacing: 0.3em;
+  color: rgba(232, 232, 232, 0.5);
+  opacity: 0;
+  transition: opacity 1400ms ease;
+}
+
+.title.on {
+  opacity: 1;
+}
+
+.title small {
+  display: block;
+  margin-top: 0.5em;
+  font-family: var(--cinzel);
+  font-size: 0.44em;
+  letter-spacing: 0.28em;
+  color: rgba(201, 169, 97, 0.52);
+}
+
+/* 引导语：屏幕下方，逐句替换 */
+.guide {
+  position: absolute;
+  left: 50%;
+  bottom: 7.5vh;
+  transform: translateX(-50%);
+  font-family: var(--kai);
+  font-size: clamp(15px, 1.55vw, 25px);
+  letter-spacing: 0.26em;
+  text-indent: 0.26em;
+  color: rgba(232, 232, 232, 0.9);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 620ms ease, transform 620ms cubic-bezier(0.16, 0.84, 0.44, 1);
+  text-shadow: 0 0 1.2em rgba(0, 0, 0, 0.9);
+}
+
+.guide.on {
+  opacity: 1;
+}
+
+.guide.warn {
+  color: var(--blood);
+  animation: warnShake 420ms steps(3) 2;
+}
+
+@keyframes warnShake {
+  0% { transform: translateX(-50%) translateY(0); }
+  33% { transform: translateX(calc(-50% - 4px)) translateY(1px); }
+  66% { transform: translateX(calc(-50% + 3px)) translateY(-1px); }
+  100% { transform: translateX(-50%) translateY(0); }
+}
+
+/* 阶段序号：极小，落在引导语上方 */
+.stage-mark {
+  position: absolute;
+  left: 50%;
+  bottom: 12.4vh;
+  transform: translateX(-50%);
+  font-family: var(--cinzel);
+  font-size: clamp(8px, 0.72vw, 11px);
+  letter-spacing: 0.42em;
+  text-indent: 0.42em;
+  color: rgba(201, 169, 97, 0.55);
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+
+.stage-mark.on {
+  opacity: 1;
+}
+
+/* 静默模式提示：画面上方，常驻，旁边挂一个重新授权的入口 */
+.silent-note {
+  position: absolute;
+  left: 50%;
+  top: 4.2vh;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 1.6em;
+  font-family: var(--kai);
+  font-size: clamp(13px, 1.15vw, 18px);
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  color: rgba(232, 232, 232, 0.62);
+  white-space: nowrap;
+}
+
+.silent-note.on {
+  display: flex;
+}
+
+.silent-note button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--song);
+  font-size: clamp(10px, 0.8vw, 12px);
+  letter-spacing: 0.22em;
+  text-indent: 0.22em;
+  color: rgba(201, 169, 97, 0.6);
+  padding: 4px 10px;
+  transition: color 320ms ease;
+  position: relative;
+}
+
+.silent-note button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(201, 169, 97, 0.32);
+  -webkit-mask-image: var(--crack);
+  mask-image: var(--crack);
+  -webkit-mask-size: 120px 120px;
+  mask-size: 120px 120px;
+  pointer-events: none;
+}
+
+.silent-note button:hover {
+  color: var(--bone);
+}
+
+/* 监控窗 -------------------------------------------------------------- */
+
+.monitor {
+  position: absolute;
+  top: 3vh;
+  right: 3vw;
+  width: 160px;
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+
+.monitor.on {
+  opacity: 1;
+}
+
+.monitor-frame {
+  position: relative;
+  width: 160px;
+  height: 120px;
+  background: #050505;
+  overflow: hidden;
+  /* 撕裂轮廓由 JS 注入 */
+}
+
+.monitor-frame canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 腐蚀质感边框：用两层错开的伪元素做出断裂与磨损，而不是一条纯色描边 */
+.monitor-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 1px solid rgba(201, 169, 97, 0.55);
+  -webkit-mask-image: var(--crack);
+  mask-image: var(--crack);
+  -webkit-mask-size: 190px 190px;
+  mask-size: 190px 190px;
+}
+
+.monitor-frame::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  pointer-events: none;
+  border: 1px solid rgba(139, 0, 0, 0.3);
+  -webkit-mask-image: var(--crack);
+  mask-image: var(--crack);
+  -webkit-mask-size: 130px 130px;
+  mask-size: 130px 130px;
+  -webkit-mask-position: 30px 12px;
+  mask-position: 30px 12px;
+}
+
+.monitor-status {
+  margin-top: 5px;
+  font-family: var(--song);
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  color: rgba(232, 232, 232, 0.46);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.monitor-status .lost {
+  color: var(--blood);
+}
+
+.monitor-bars {
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  opacity: 0.28;
+  transition: opacity 420ms ease;
+}
+
+.monitor:hover .monitor-bars {
+  opacity: 0.95;
+}
+
+.bar {
+  height: 1px;
+  background: rgba(232, 232, 232, 0.12);
+  position: relative;
+}
+
+.bar i {
+  position: absolute;
+  left: 0;
+  top: -1px;
+  height: 3px;
+  background: var(--gold);
+  width: 0;
+  transition: width 220ms linear;
+}
+
+.bar.conf i {
+  background: var(--bone);
+}
+
+/* 折叠后的符印 */
+.monitor-collapsed {
+  position: absolute;
+  top: 3vh;
+  right: 3vw;
+  width: 24px;
+  height: 24px;
+  background-size: contain;
+  background-repeat: no-repeat;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 300ms ease, transform 300ms ease;
+  display: none;
+}
+
+.monitor-collapsed:hover {
+  opacity: 1;
+  transform: rotate(24deg);
+}
+
+.monitor-toggle {
+  position: absolute;
+  right: 0;
+  bottom: -18px;
+  font-family: var(--song);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: rgba(232, 232, 232, 0.3);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.monitor-toggle:hover {
+  color: var(--gold);
+}
+
+/* 控制角 -------------------------------------------------------------- */
+
+.controls {
+  position: absolute;
+  right: 3vw;
+  bottom: 3.4vh;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+
+.controls.on {
+  opacity: 1;
+}
+
+.sigil-btn {
+  width: 26px;
+  height: 26px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  opacity: 0.42;
+  transition: opacity 300ms ease, transform 400ms ease;
+}
+
+.sigil-btn:hover {
+  opacity: 1;
+  transform: rotate(-18deg);
+}
+
+.sigil-btn.off {
+  opacity: 0.18;
+  filter: grayscale(1);
+}
+
+.quality {
+  display: flex;
+  gap: 8px;
+  font-family: var(--song);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+}
+
+.quality button {
+  background: none;
+  border: none;
+  color: rgba(232, 232, 232, 0.26);
+  cursor: pointer;
+  font-family: var(--song);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  padding: 2px 4px;
+  transition: color 260ms ease;
+}
+
+.quality button.on {
+  color: var(--gold);
+}
+
+.quality button:hover {
+  color: var(--bone);
+}
+
+/* 闸门页（权限 / 移动端 / 无 WebGL）------------------------------------ */
+
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.2vh;
+  background: rgba(0, 0, 0, 0.94);
+  text-align: center;
+  padding: 6vw;
+}
+
+.gate.on {
+  display: flex;
+}
+
+.gate h2 {
+  font-family: var(--kai);
+  font-weight: 400;
+  font-size: clamp(21px, 2.6vw, 38px);
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
+  color: var(--bone);
+}
+
+.gate p {
+  font-family: var(--song);
+  font-size: clamp(11px, 1vw, 14px);
+  letter-spacing: 0.18em;
+  color: rgba(232, 232, 232, 0.42);
+  max-width: 32em;
+  line-height: 2.1;
+}
+
+.gate .en {
+  font-family: var(--cinzel);
+  font-size: clamp(8px, 0.8vw, 11px);
+  letter-spacing: 0.34em;
+  color: rgba(201, 169, 97, 0.5);
+}
+
+/* 撕纸按钮：轮廓由 JS 注入不规则多边形 */
+.paper-btn {
+  position: relative;
+  margin-top: 1.4vh;
+  padding: 13px 30px;
+  background: rgba(201, 169, 97, 0.075);
+  border: none;
+  color: var(--gold);
+  font-family: var(--kai);
+  font-size: clamp(12px, 1.05vw, 15px);
+  letter-spacing: 0.26em;
+  text-indent: 0.26em;
+  cursor: pointer;
+  transition: background 400ms ease, color 400ms ease;
+}
+
+.paper-btn:hover {
+  background: rgba(201, 169, 97, 0.2);
+  color: var(--bone);
+}
+
+.paper-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(201, 169, 97, 0.45);
+  -webkit-mask-image: var(--crack);
+  mask-image: var(--crack);
+  -webkit-mask-size: 170px 170px;
+  mask-size: 170px 170px;
+  pointer-events: none;
+}
+
+/* 觉醒纪念图 ----------------------------------------------------------- */
+
+.memento {
+  position: absolute;
+  right: 3vw;
+  bottom: 9vh;
+  display: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.memento.on {
+  display: flex;
+  animation: sealIn 1400ms cubic-bezier(0.16, 0.84, 0.44, 1) forwards;
+}
+
+@keyframes sealIn {
+  0% { opacity: 0; transform: translateY(14px) rotate(-8deg) scale(0.8); }
+  100% { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
+}
+
+.seal-btn {
+  width: 62px;
+  height: 62px;
+  background: rgba(139, 0, 0, 0.22);
+  border: none;
+  cursor: pointer;
+  color: var(--gold);
+  font-family: var(--kai);
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 420ms ease, transform 420ms ease;
+}
+
+.seal-btn:hover {
+  background: rgba(139, 0, 0, 0.46);
+  transform: rotate(-7deg) scale(1.06);
+}
+
+.omen {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-family: var(--kai);
+  font-size: clamp(17px, 1.9vw, 30px);
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  color: rgba(232, 232, 232, 0.92);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  text-shadow: 0 0 2em rgba(0, 0, 0, 1);
+  transition: opacity 2000ms ease;
+}
+
+.omen.on {
+  opacity: 1;
+}
+
+/* 熄灭时的血字 */
+.blood-word {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-family: var(--kai);
+  font-size: clamp(24px, 3.4vw, 52px);
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
+  color: var(--blood);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  text-shadow: 0 0 1.4em rgba(139, 0, 0, 0.85);
+  transition: opacity 900ms ease;
+}
+
+.blood-word.on {
+  opacity: 1;
+}
+
+/* 神兽名 */
+.beast-name {
+  position: absolute;
+  left: 50%;
+  bottom: 15vh;
+  transform: translateX(-50%);
+  font-family: var(--kai);
+  font-size: clamp(20px, 2.2vw, 34px);
+  letter-spacing: 0.4em;
+  text-indent: 0.4em;
+  color: var(--gold);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1800ms ease, letter-spacing 2400ms ease;
+  text-shadow: 0 0 1.6em rgba(201, 169, 97, 0.4);
+}
+
+.beast-name.on {
+  opacity: 0.95;
+  letter-spacing: 0.62em;
+  text-indent: 0.62em;
+}
+
+/* 载入进度：一条被啃过的细线 */
+.loading {
+  position: absolute;
+  left: 50%;
+  bottom: 3.6vh;
+  transform: translateX(-50%);
+  width: 190px;
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+
+.loading.on {
+  opacity: 1;
+}
+
+.loading .track {
+  height: 1px;
+  background: rgba(232, 232, 232, 0.1);
+  position: relative;
+  -webkit-mask-image: var(--crack);
+  mask-image: var(--crack);
+  -webkit-mask-size: 220px 40px;
+  mask-size: 220px 40px;
+}
+
+.loading .track i {
+  position: absolute;
+  left: 0;
+  top: -1px;
+  height: 3px;
+  width: 0;
+  background: var(--gold);
+  transition: width 300ms linear;
+}
+
+.loading span {
+  display: block;
+  margin-top: 7px;
+  text-align: center;
+  font-family: var(--song);
+  font-size: 9px;
+  letter-spacing: 0.36em;
+  text-indent: 0.36em;
+  color: rgba(232, 232, 232, 0.3);
+}
+
+/* 反噬时整页边缘渗血（3D 里也有一层，这层负责压到 UI 之上）*/
+.backlash-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: inset 0 0 18vh 6vh rgba(139, 0, 0, 0.66), inset 0 0 4vh 1vh rgba(139, 0, 0, 0.32);
+  -webkit-mask-image: var(--ink);
+  mask-image: var(--ink);
+  -webkit-mask-size: 180% 180%;
+  mask-size: 180% 180%;
+  -webkit-mask-position: center;
+  mask-position: center;
+  transition: opacity 220ms ease;
+}

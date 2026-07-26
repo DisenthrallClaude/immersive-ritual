@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="重叙日 · REMAINS —— 以手为媒的沉浸式手势仪式。摄像头画面全程只在本机运算，任何一帧都不会离开你的设备。"
+    />
+    <title>重叙日 · REMAINS</title>
+
+    <!--
+      首屏关键样式内联：字体子集和主包都还在路上时，页面必须已经是
+      那块纯黑。哪怕只有一帧的白底闪过，整个开场的气氛就没了。
+    -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+        color: #e8e8e8;
+        /* 兜底也必须是衬线，绝不落到默认无衬线 */
+        font-family: 'Songti SC', 'STSong', serif;
+      }
+      #boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #000;
+        z-index: 20;
+        transition: opacity 700ms ease;
+      }
+      #boot.gone {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #boot i {
+        display: block;
+        width: 1px;
+        height: 34px;
+        background: linear-gradient(to bottom, rgba(201, 169, 97, 0), #c9a961, rgba(201, 169, 97, 0));
+        animation: bootPulse 1.9s ease-in-out infinite;
+      }
+      @keyframes bootPulse {
+        0%,
+        100% {
+          opacity: 0.15;
+          transform: scaleY(0.5);
+        }
+        50% {
+          opacity: 0.9;
+          transform: scaleY(1);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="boot"><i></i></div>
+    <script type="module" src="/src/main.ts"></script>
+    <script>
+      // 主包一挂上就把引导条撤掉；它只负责填满"下载 JS"的那一两秒
+      window.addEventListener('load', () => {
+        const b = document.getElementById('boot');
+        if (!b) return;
+        requestAnimationFrame(() => {
+          b.classList.add('gone');
+          setTimeout(() => b.remove(), 800);
+        });
+      });
+    </script>
+  </body>
+</html>
